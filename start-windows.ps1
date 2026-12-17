@@ -2,6 +2,12 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
+try {
+  & "$PSScriptRoot\install-shortcut-windows.ps1"
+} catch {
+  Write-Host "ChirpDeck desktop shortcut was not updated. $($_.Exception.Message)"
+}
+
 if (-not $env:CHIRPDECK_PORT) { $env:CHIRPDECK_PORT = "8765" }
 $runningUrl = "http://127.0.0.1:$($env:CHIRPDECK_PORT)/"
 try {

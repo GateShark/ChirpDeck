@@ -31,7 +31,7 @@ cd ChirpDeck
 ./start-ubuntu.sh
 ```
 
-The script creates `.venv`, installs the Python dependencies, builds `frontend/dist` if it is missing, and opens `http://127.0.0.1:8765/`.
+The script creates `.venv`, installs the Python dependencies, builds `frontend/dist` if it is missing, and opens `http://127.0.0.1:8765/`. It also creates or updates `~/Desktop/ChirpDeck.desktop` with ChirpDeck's teal radio-wave icon.
 
 Ubuntu's CHIRP package often lives in the system Python and is invisible inside a normal virtualenv. If that system Python can import `chirp` (a copy under your home directory does not count), `./start-ubuntu.sh` creates the virtualenv with `--system-site-packages`.
 
@@ -70,7 +70,7 @@ cd ChirpDeck
 powershell -ExecutionPolicy Bypass -File .\start-windows.ps1
 ```
 
-Both scripts create `.venv`, install dependencies, build the UI the first time, and open `http://127.0.0.1:8765/`.
+Both scripts create `.venv`, install dependencies, build the UI the first time, and open `http://127.0.0.1:8765/`. They also create or update `%USERPROFILE%\Desktop\ChirpDeck.lnk` with ChirpDeck's icon (`assets\chirpdeck.ico`).
 
 If CHIRP is installed for that same Python (`py -3 -c "import chirp"` succeeds), the virtualenv is created with `--system-site-packages`. A source checkout works the same way as on Ubuntu:
 
@@ -80,6 +80,20 @@ start-windows.bat
 ```
 
 The cable shows up as `COM3`, `COM4`, and so on. ChirpDeck selects a CH340, FTDI, Prolific, or CP210x programming cable when one is plugged in. You can still type any port.
+
+## Desktop shortcut
+
+Shortcuts use ChirpDeck's teal radio-wave icon from `frontend/public/favicon.svg` (the browser icon too). `assets/chirpdeck.ico` holds Windows sizes 16, 32, 48, 64, 128, and 256. `assets/chirpdeck.png` is the 256×256 PNG. The launchers refresh the shortcut each time they run. To install only the shortcut:
+
+```bat
+install-shortcut-windows.bat
+```
+
+```bash
+./install-shortcut-ubuntu.sh
+```
+
+The Windows shortcut points at `start-windows.bat` and sets the icon to `assets\chirpdeck.ico`. The Ubuntu shortcut is `~/Desktop/ChirpDeck.desktop`. The script marks that file executable and, when `gio` is available, trusts it with `gio set metadata::trusted true`. Its icon is `frontend/public/favicon.svg`, or `assets/chirpdeck.png` if that SVG is missing.
 
 ## Using ChirpDeck
 

@@ -2,6 +2,10 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 
+call "%~dp0install-shortcut-windows.bat"
+if errorlevel 1 echo ChirpDeck desktop shortcut was not updated.
+ver >nul
+
 if "%CHIRPDECK_PORT%"=="" set "CHIRPDECK_PORT=8765"
 curl.exe -fsS -o NUL --max-time 2 "http://127.0.0.1:%CHIRPDECK_PORT%/api/health"
 if not errorlevel 1 (

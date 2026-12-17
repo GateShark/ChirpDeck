@@ -83,6 +83,8 @@ ensure_venv() {
 main() {
   cd "$(dirname "$0")"
 
+  bash ./install-shortcut-ubuntu.sh || echo "ChirpDeck desktop shortcut was not updated."
+
   local PORT="${CHIRPDECK_PORT:-8765}"
   local URL="http://127.0.0.1:${PORT}/"
   if command -v curl >/dev/null 2>&1 && curl -fsS --max-time 2 "http://127.0.0.1:${PORT}/api/health" >/dev/null 2>&1; then
