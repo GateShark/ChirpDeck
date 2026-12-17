@@ -1,1 +1,135 @@
 # ChirpDeck
+
+ChirpDeck is a local radio programming app for Windows and Ubuntu. It edits channel memories, checks them against the radio, and reads or writes the radio through the programming cable plugged into that computer. The browser UI stays on `127.0.0.1`.
+
+When [CHIRP](https://chirp.danplanet.com/) is installed in the same Python environment, ChirpDeck uses CHIRP's drivers for serial clone, `.img` files, and radio limits. Without it, an offline engine still edits lineups for the Baofeng K6, Baofeng UV-5R, and Quansheng UV-K5 and saves backups without writing the radio. The header badge shows **Live CHIRP driver engine** or **Offline / demo engine**.
+
+## Features
+
+- **Live CHIRP driver engine** for serial clone, radio images, and the driver's bands, modes, slot bounds, name length, and power levels. Baofeng K6 on CHIRP `next` is the radio this was shaped around. Other CHIRP radios appear once that package imports.
+- **Find Frequencies** for a city, ZIP, or coordinates, with service filters and an **On radio** badge when a result is already in the lineup.
+- **Live download and upload progress**, including a connecting state, a 0–100% bar as the radio reports each block, and elapsed time.
+- **Backup-backed Pocket Channel Cheat Sheet** drawn from the newest radio download or upload, with a printable page and a standalone HTML download.
+- **Test cable** diagnostics for Windows `COMx` and Linux `/dev/ttyUSB*` / `/dev/ttyACM*` ports, CH340, FTDI, Prolific, and CP210x adapters, the Linux `dialout` group, and the Baofeng plug checklist.
+- **Auto COM-port detection** that prefers a recognized programming cable on launch and from the Auto-detect button.
+- **Windows and Ubuntu** launchers that create a virtualenv, build the UI, and open the app. A second Windows launch opens the copy that is already running.
+
+Also included: in-place channel editing, travel profiles, plain-English radio settings, a guided tutorial, RX-only locks for weather and airband, duplicate cleanup, CHIRP CSV import and export, and **Preview upload** before a write.
+
+## Ubuntu
+
+Python 3.10+ is required. Node.js is required the first time, to build the browser UI.
+
+```bash
+sudo apt install python3 python3-venv python3-pip nodejs npm
+# After you plug in the cable, so ChirpDeck can open it:
+sudo usermod -aG dialout "$USER"
+# Log out and back in so the new group applies.
+
+git clone <repository-url> chirpdeck
+cd chirpdeck
+./start-ubuntu.sh
+```
+
+The script creates `.venv`, installs the Python dependencies, builds `frontend/dist` if it is missing, and opens `http://127.0.0.1:8765/`.
+
+Ubuntu's CHIRP package often lives in the system Python and is invisible inside a normal virtualenv. If `python3 -c "import chirp"` already works, `./start-ubuntu.sh` creates the virtualenv with `--system-site-packages`.
+
+To point at a CHIRP source tree instead:
+
+```bash
+export CHIRPDECK_CHIRP_PATH="$HOME/chirp"
+./start-ubuntu.sh
+```
+
+`CHIRP_PATH` is accepted as well. The path must contain a `chirp` package directory (`chirp/drivers`, `chirp/directory.py`).
+
+## Windows
+
+Install Python 3.10+ from [python.org](https://www.python.org/downloads/) and check **Add python.exe to PATH**. Install Node.js for the first UI build. Install the CH340 driver if Device Manager shows an unknown USB serial device.
+
+```bat
+git clone <repository-url> chirpdeck
+cd chirpdeck
+start-windows.bat
+```
+
+PowerShell:
+
+```powershell
+cd chirpdeck
+powershell -ExecutionPolicy Bypass -File .\start-windows.ps1
+```
+
+Both scripts create `.venv`, install dependencies, build the UI the first time, and open `http://127.0.0.1:8765/`.
+
+If CHIRP is installed for that same Python (`py -3 -c "import chirp"` succeeds), the virtualenv is created with `--system-site-packages`. A source checkout works the same way as on Ubuntu:
+
+```bat
+set CHIRPDECK_CHIRP_PATH=C:\chirp
+start-windows.bat
+```
+
+The cable shows up as `COM3`, `COM4`, and so on. ChirpDeck selects a CH340, FTDI, Prolific, or CP210x programming cable when one is plugged in. You can still type any port.
+
+## Using ChirpDeck
+
+1. Download from the radio first. ChirpDeck saves a timestamped backup and shows live progress while the clone runs.
+2. Edit the lineup. Rows are checked against the radio's bands, name length, and modes. NOAA Weather and airband are stored receive-only.
+3. Find Frequencies and add stations. A green **On radio** badge marks a frequency already programmed.
+4. Open **Preview upload** to see added, removed, and changed channels. Confirm writes the radio only when the live CHIRP driver is loaded, after a pre-upload backup.
+5. Open the cheat sheet for a pocket card of the latest radio backup.
+6. Use Test cable if the port does not open. On Ubuntu, a missing `dialout` membership is reported in plain language.
+
+Travel profiles such as San Antonio Home and Niceville Travel can be saved, loaded, or merged. `examples/san-antonio-k6.csv` is a starter lineup in CHIRP's CSV format.
+
+Snapshots live in `data/backups/` inside the checkout, or under `CHIRPDECK_DATA`. A folder chosen in the Backups panel is remembered and used for later snapshots. That data stays on this computer and is not part of the git history.
+
+## Tests
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate          # Windows: .venv\Scripts\activate
+python -m pip install -r backend/requirements-dev.txt
+pytest
+
+cd frontend
+npm install
+npm run build
+```
+
+`npm run build` runs `tsc --noEmit` and then Vite.
+
+For UI work while the API is already running:
+
+```bash
+# terminal 1
+python -m uvicorn chirpdeck.main:app --app-dir backend --host 127.0.0.1 --port 8765 --reload
+# terminal 2
+cd frontend && npm run dev
+```
+
+Vite serves `http://127.0.0.1:5173/` and proxies `/api` to port 8765.
+
+## Environment
+
+| Variable | Purpose |
+| --- | --- |
+| `CHIRPDECK_PORT` | Listen port. Default `8765`. |
+| `CHIRPDECK_CHIRP_PATH` or `CHIRP_PATH` | Directory that contains the `chirp` package. |
+| `CHIRPDECK_DATA` | Where sessions, backups, and the RepeaterBook cache are stored. |
+| `REPEATERBOOK_API_KEY` or `CHIRPDECK_REPEATERBOOK_KEY` | Optional RepeaterBook token. |
+| `CHIRPDECK_DISABLE_CHIRP` | Force the offline engine even if CHIRP imports. |
+| `CHIRPDECK_DISABLE_NETWORK` | Skip RepeaterBook and geocoding. Built-in tables still load. |
+
+## Credits
+
+- **Gate** ([@GateSharks](https://x.com/GateSharks))
+- **Grok Bot**
+- **[CHIRP](https://chirp.danplanet.com/)**, the radio driver engine ChirpDeck uses for live clone, images, and radio features
+
+## License
+
+ChirpDeck is released under the MIT License. See `LICENSE`.
+
+CHIRP is a separate project. When you install it for live radio access, its own license applies to that package.
