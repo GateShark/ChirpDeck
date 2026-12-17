@@ -34,7 +34,7 @@ cd ChirpDeck
 
 The script creates `.venv`, installs the Python dependencies, builds `frontend/dist` if it is missing, and opens `http://127.0.0.1:8765/`. It also creates or updates `~/Desktop/ChirpDeck.desktop` with ChirpDeck's teal radio-wave icon.
 
-If Git or Node were unpacked into `~/.local/opt/chirpdeck-tools` instead of installed for the whole computer, `./start-ubuntu.sh` finds them there. The desktop shortcut can open ChirpDeck without an extra wrapper. Node is picked up from a versioned folder such as `node-v22*/bin`, and Git from `usr/bin` (with `libexec/git-core`). Set `CHIRPDECK_TOOLS` if that folder lives somewhere else.
+If Git or Node were unpacked into `~/.local/opt/chirpdeck-tools` instead of installed for the whole computer, `./start-ubuntu.sh` finds them there. The desktop shortcut can open ChirpDeck without an extra wrapper. Node is picked up from a versioned folder such as `node-v22*/bin`, and Git from `usr/bin` (with `usr/lib/git-core` on Ubuntu and Debian, or `libexec/git-core`). Set `CHIRPDECK_TOOLS` if that folder lives somewhere else.
 
 Ubuntu's CHIRP package often lives in the system Python and is invisible inside a normal virtualenv. If that system Python can import `chirp` (a copy under your home directory does not count), `./start-ubuntu.sh` creates the virtualenv with `--system-site-packages`.
 
@@ -102,7 +102,7 @@ The Windows shortcut points at `start-windows.bat` and sets the icon to `assets\
 
 ## Updates
 
-Open ChirpDeck and look at the top bar. A green **You're up to date (v0.10.0)** means this copy matches the public version. **Update available** means a newer ChirpDeck is ready. Click that label to see what's new, then press **Update now**.
+Open ChirpDeck and look at the top bar. A green **You're up to date (v0.10.1)** means this copy matches the public version. **Update available** means a newer ChirpDeck is ready. Click that label to see what's new, then press **Update now**.
 
 The update keeps your saved channels and backups in `data/`. It also saves a spare copy under `update-backups/` before downloading. ChirpDeck then restarts itself. If you edited ChirpDeck's own program files, the button explains why it will not overwrite them. **Check again** looks immediately instead of waiting.
 

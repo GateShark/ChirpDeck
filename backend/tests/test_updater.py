@@ -110,8 +110,8 @@ def _bind(monkeypatch, world: GitWorld):
     monkeypatch.setattr(updater, "run_command", world.run)
 
 
-def test_version_is_0_10_0():
-    assert __version__ == "0.10.0"
+def test_version_is_0_10_1():
+    assert __version__ == "0.10.1"
 
 
 def test_no_git_is_a_friendly_state(monkeypatch):
@@ -121,7 +121,7 @@ def test_no_git_is_a_friendly_state(monkeypatch):
     assert body["update_available"] is False
     assert body["can_update"] is False
     assert "Git isn't available" in body["message"]
-    assert body["version"] == "0.10.0"
+    assert body["version"] == "0.10.1"
 
 
 def test_not_a_checkout_is_a_friendly_state(monkeypatch):
@@ -144,7 +144,7 @@ def test_up_to_date(monkeypatch):
     assert body["update_available"] is False
     assert body["can_update"] is False
     assert body["commits_behind"] == 0
-    assert body["message"] == "You're up to date (v0.10.0)."
+    assert body["message"] == "You're up to date (v0.10.1)."
     assert body["current_commit"]["hash"] == world.local
     assert body["current_commit"]["short"] == world.local[:7]
 
@@ -369,7 +369,7 @@ def test_routes_report_version_and_refusal(client, monkeypatch):
 
     health = client.get("/api/health")
     assert health.status_code == 200
-    assert health.json()["version"] == "0.10.0"
+    assert health.json()["version"] == "0.10.1"
     assert health.json()["ok"] is True
     assert "commit" in health.json()
     assert isinstance(health.json()["pid"], int)
@@ -429,6 +429,36 @@ def test_portable_tools_prefer_wrapper_git_and_versioned_node(tmp_path, monkeypa
     node_found = tools_path.find_tool("node", env)
     assert node_found is not None
     assert "node-v22.14.0-linux-x64" in node_found.replace("\\", "/")
+
+
+def test_ubuntu_portable_git_exec_path_uses_usr_lib_git_core(tmp_path, monkeypatch):
+    """Debian/Ubuntu unpacked git keeps git-remote-https in usr/lib/git-core."""
+
+    root = tmp_path / "chirpdeck-tools"
+    git = root / "usr" / "bin" / "git"
+    https = root / "usr" / "lib" / "git-core" / "git-remote-https"
+    # Another layout that also has the https helper must not win.
+    decoy = root / "usr" / "libexec" / "git-core" / "git-remote-https"
+    _touch(git)
+    _touch(https)
+    _touch(decoy)
+
+    assert tools_path.git_exec_path(git).resolve() == https.parent.resolve()
+
+    monkeypatch.setenv("CHIRPDECK_TOOLS", str(root))
+    empty = tmp_path / "empty-path"
+    empty.mkdir()
+    env = tools_path.enrich_env({"PATH": str(empty)})
+    assert "GIT_EXEC_PATH" in env
+    assert Path(env["GIT_EXEC_PATH"]).resolve() == https.parent.resolve()
+
+    outside = tmp_path / "deep" / "a" / "b" / "c" / "d" / "bin" / "git"
+    _touch(outside)
+    lone = tmp_path / "only-tools"
+    lone_https = lone / "usr" / "lib" / "git-core" / "git-remote-https"
+    _touch(lone_https)
+    monkeypatch.setenv("CHIRPDECK_TOOLS", str(lone))
+    assert tools_path.git_exec_path(outside).resolve() == lone_https.parent.resolve()
 
 
 def test_portable_lookup_leaves_path_alone_when_tools_exist(tmp_path, monkeypatch):

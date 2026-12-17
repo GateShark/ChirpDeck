@@ -41,35 +41,143 @@ discover_user_chirp() {
   done
 }
 
-# Walk up from a git binary to the libexec/git-core directory it expects.
-discover_git_exec_path() {
-  local dir="${1%/*}"
-  local hops=0
-  while [[ "$hops" -lt 6 ]]; do
-    hops=$((hops + 1))
-    if [[ -d "$dir/libexec/git-core" ]]; then
-      (cd "$dir/libexec/git-core" && pwd)
+# 2 when the directory contains git-remote-https, 1 for another git-core
+# helper, 0 otherwise.
+git_exec_rank() {
+  local dir="$1"
+  if [[ ! -d "$dir" ]]; then
+    echo 0
+    return 0
+  fi
+  if [[ -e "$dir/git-remote-https" || -e "$dir/git-remote-https.exe" ]]; then
+    echo 2
+    return 0
+  fi
+  if [[ -e "$dir/git" || -e "$dir/git.exe" ]]; then
+    echo 1
+    return 0
+  fi
+  local helper
+  for helper in "$dir"/git-*; do
+    if [[ -e "$helper" ]]; then
+      echo 1
       return 0
     fi
-    if [[ "$dir" == "/" ]]; then
-      return 1
-    fi
-    dir="$(cd "$dir/.." && pwd)"
   done
+  echo 0
+}
+
+# Walk up from a git binary, and also look in the portable tools folder.
+# The first directory containing git-remote-https wins, among:
+#   usr/lib/git-core, lib/git-core, usr/libexec/git-core, libexec/git-core
+# A directory that only holds other git-core helpers is the fallback.
+# Ubuntu and Debian packages use usr/lib/git-core.
+discover_git_exec_path() {
+  local git_bin="$1"
+  local tools_root="${2:-}"
+  if [[ "$git_bin" != */* ]]; then
+    return 1
+  fi
+  local dir="${git_bin%/*}"
+  local parent_name="${dir##*/}"
+  local grand_dir="" grand_name=""
+  grand_dir="$(cd "$dir/.." && pwd)" || grand_dir=""
+  grand_name="${grand_dir##*/}"
+  # usr/bin/git may keep helpers beside usr or one level higher.
+  # bin/git and cmd/git.exe stay inside their own prefix.
+  local limit=2
+  if [[ "${parent_name,,}" == "bin" && "${grand_name,,}" == "usr" ]]; then
+    limit=3
+  fi
+  local hops=0
+  local -a bases=()
+  while [[ "$hops" -lt "$limit" && -n "$dir" && "$dir" != "/" ]]; do
+    hops=$((hops + 1))
+    bases+=("$dir")
+    dir="$(cd "$dir/.." && pwd)" || break
+  done
+  if [[ -n "$tools_root" && -d "$tools_root" ]]; then
+    local resolved git_abs seen=0 base
+    resolved="$(cd "$tools_root" && pwd)" || resolved="$tools_root"
+    git_abs="$(cd "${git_bin%/*}" && pwd)/${git_bin##*/}" || git_abs="$git_bin"
+    # A git that already lives in the tools folder was searched above.
+    # Only add the folder when this git is somewhere else.
+    case "$git_abs" in
+      "$resolved"/*) ;;
+      *)
+        for base in "${bases[@]}"; do
+          if [[ "$base" == "$resolved" ]]; then
+            seen=1
+            break
+          fi
+        done
+        if [[ "$seen" -eq 0 ]]; then
+          bases+=("$resolved")
+        fi
+        ;;
+    esac
+  fi
+
+  local base candidate rank fallback=""
+  for base in "${bases[@]}"; do
+    for candidate in \
+      "$base/usr/lib/git-core" \
+      "$base/lib/git-core" \
+      "$base/usr/libexec/git-core" \
+      "$base/libexec/git-core"
+    do
+      rank="$(git_exec_rank "$candidate")"
+      if [[ "$rank" == "2" ]]; then
+        (cd "$candidate" && pwd)
+        return 0
+      fi
+      if [[ "$rank" == "1" && -z "$fallback" ]]; then
+        fallback="$candidate"
+      fi
+    done
+  done
+  if [[ -n "$fallback" ]]; then
+    (cd "$fallback" && pwd)
+    return 0
+  fi
   return 1
+}
+
+# Set GIT_EXEC_PATH when it is still empty. git_bin may be omitted; then the
+# git already on PATH is used. Helpers under the tools root count too.
+ensure_git_exec_path() {
+  local root="$1"
+  local git_bin="${2:-}"
+  if [[ -n "${GIT_EXEC_PATH:-}" ]]; then
+    return 0
+  fi
+  if [[ -z "$git_bin" ]]; then
+    git_bin="$(command -v git 2>/dev/null || true)"
+  fi
+  if [[ -z "$git_bin" ]]; then
+    return 0
+  fi
+  local exec_path=""
+  exec_path="$(discover_git_exec_path "$git_bin" "$root" || true)"
+  if [[ -n "$exec_path" ]]; then
+    export GIT_EXEC_PATH="$exec_path"
+  fi
 }
 
 # Desktop shortcuts run this file directly, with no wrapper to put portable
 # Git, Node, or Python on PATH. Search ~/.local/opt/chirpdeck-tools (or
 # CHIRPDECK_TOOLS) when those programs are missing. Node lives under a
-# versioned folder such as node-v22*/bin. Git lives under usr/bin, with
-# libexec/git-core beside that prefix.
+# versioned folder such as node-v22*/bin. Git lives under usr/bin. Ubuntu
+# and Debian packages keep helpers in usr/lib/git-core; other builds use
+# lib/git-core, usr/libexec/git-core, or libexec/git-core.
 prepend_portable_tools() {
   local root="${CHIRPDECK_TOOLS:-${HOME}/.local/opt/chirpdeck-tools}"
   if [[ ! -d "$root" ]]; then
+    ensure_git_exec_path "$root"
     return 0
   fi
   if ! command -v find >/dev/null 2>&1; then
+    ensure_git_exec_path "$root"
     return 0
   fi
 
@@ -79,6 +187,7 @@ prepend_portable_tools() {
   if command -v npm >/dev/null 2>&1; then need_npm=0; fi
   if command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1; then need_py=0; fi
   if [[ "$need_git" -eq 0 && "$need_node" -eq 0 && "$need_npm" -eq 0 && "$need_py" -eq 0 ]]; then
+    ensure_git_exec_path "$root"
     return 0
   fi
 
@@ -147,10 +256,12 @@ prepend_portable_tools() {
   if [[ -n "$git_pick" ]]; then
     prefix+=("${git_pick%/*}")
     local exec_path=""
-    exec_path="$(discover_git_exec_path "$git_pick" || true)"
-    if [[ -n "$exec_path" && "$exec_path" != "${git_pick%/*}" ]]; then
+    exec_path="$(discover_git_exec_path "$git_pick" "$root" || true)"
+    if [[ -n "$exec_path" ]]; then
       export GIT_EXEC_PATH="$exec_path"
-      prefix+=("$exec_path")
+      if [[ "$exec_path" != "${git_pick%/*}" ]]; then
+        prefix+=("$exec_path")
+      fi
     fi
   fi
   local node_pick="${node_with_npm:-$node_any}"
@@ -164,6 +275,7 @@ prepend_portable_tools() {
     prefix+=("${py_pick%/*}")
   fi
   if [[ "${#prefix[@]}" -eq 0 ]]; then
+    ensure_git_exec_path "$root"
     return 0
   fi
 
@@ -178,6 +290,7 @@ prepend_portable_tools() {
   PATH="${joined}:${PATH}"
   export PATH
   hash -r || true
+  ensure_git_exec_path "$root" "${git_pick:-}"
 }
 
 # Recreate .venv when it is missing or incomplete (no pip). If ensurepip is

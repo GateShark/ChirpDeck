@@ -157,19 +157,121 @@ def choose(paths: list[Path], kind: str) -> Path | None:
     return max(paths, key=lambda path: (score(path), -len(path.as_posix())))
 
 
-def git_exec_path(git_bin: Path) -> Path | None:
-    """Directory Git calls libexec/git-core, walking up from the binary."""
+# Debian and Ubuntu Git packages keep helpers in usr/lib/git-core.
+# Other portable builds use lib/git-core, usr/libexec/git-core, or libexec/git-core.
+_GIT_EXEC_RELATIVE = (
+    ("usr", "lib", "git-core"),
+    ("lib", "git-core"),
+    ("usr", "libexec", "git-core"),
+    ("libexec", "git-core"),
+)
 
+
+def _git_exec_rank(path: Path) -> int:
+    """2 when git-remote-https is here, 1 for another git-core helper, else 0."""
+
+    if not path.is_dir():
+        return 0
+    for name in ("git-remote-https", "git-remote-https.exe"):
+        if (path / name).exists():
+            return 2
+    for name in ("git", "git.exe"):
+        if (path / name).exists():
+            return 1
+    try:
+        children = list(path.iterdir())
+    except OSError:
+        return 0
+    for child in children:
+        if child.name.lower().startswith("git-"):
+            return 1
+    return 0
+
+
+def _first_git_exec(bases: list[Path]) -> Path | None:
+    """First directory with git-remote-https, or else the first with any helper."""
+
+    fallback: Path | None = None
+    for base in bases:
+        for parts in _GIT_EXEC_RELATIVE:
+            candidate = base.joinpath(*parts)
+            rank = _git_exec_rank(candidate)
+            if rank >= 2:
+                return candidate
+            if rank == 1 and fallback is None:
+                fallback = candidate
+    return fallback
+
+
+def _prefix_bases(git_bin: Path) -> list[Path]:
+    """Install prefix next to this git binary, not a neighboring unpacking.
+
+    usr/bin/git reaches the directory that contains usr, so both
+    usr/lib/git-core and a top-level libexec/git-core match. cmd/git.exe and
+    bin/git stay inside their own prefix.
+    """
+
+    bases: list[Path] = []
     current = git_bin.parent
-    for _ in range(6):
-        candidate = current / "libexec" / "git-core"
-        if candidate.is_dir():
-            return candidate
-        parent = current.parent
-        if parent == current:
+    parent_name = current.name.lower()
+    grand_name = current.parent.name.lower()
+    limit = 3 if parent_name == "bin" and grand_name == "usr" else 2
+    for _ in range(limit):
+        if current.parent == current:
             break
-        current = parent
-    return None
+        bases.append(current)
+        current = current.parent
+    return bases
+
+
+def _outside_tool_roots(git_bin: Path, ancestors: list[Path]) -> list[Path]:
+    """Portable tools folders that do not already contain this git binary."""
+
+    seen: set[str] = set()
+    for base in ancestors:
+        try:
+            seen.add(str(base.resolve()))
+        except OSError:
+            seen.add(str(base))
+    try:
+        git_resolved = git_bin.resolve()
+    except OSError:
+        git_resolved = git_bin
+
+    extras: list[Path] = []
+    for root in portable_roots():
+        try:
+            root_resolved = root.resolve()
+        except OSError:
+            root_resolved = root
+        key = str(root_resolved)
+        if key in seen:
+            continue
+        try:
+            git_resolved.relative_to(root_resolved)
+        except (OSError, ValueError):
+            pass
+        else:
+            continue
+        seen.add(key)
+        extras.append(root)
+    return extras
+
+
+def git_exec_path(git_bin: Path) -> Path | None:
+    """Directory of git-remote-https and the other Git helper programs.
+
+    Search beside the git binary, then under ~/.local/opt/chirpdeck-tools
+    (or CHIRPDECK_TOOLS) when this git lives outside that folder. The first
+    directory that contains git-remote-https wins. A directory that only
+    holds other git-core helpers is the fallback.
+    """
+
+    ancestors = _prefix_bases(git_bin)
+    found = _first_git_exec(ancestors)
+    if found is not None:
+        return found
+    return _first_git_exec(_outside_tool_roots(git_bin, ancestors))
 
 
 def _which_any(names: tuple[str, ...], env: Mapping[str, str]) -> str | None:
