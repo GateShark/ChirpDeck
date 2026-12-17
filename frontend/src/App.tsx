@@ -121,7 +121,6 @@ function Shell() {
               <small>{item.hint}</small>
             </button>
           ))}
-          <div className="side-gap" />
           <button className="nav-btn" type="button" onClick={() => deck.openModal("backups")}>
             Backups
             <small>{deck.backups.length} saved</small>

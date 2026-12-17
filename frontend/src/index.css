@@ -177,7 +177,6 @@ input:focus, select:focus, textarea:focus, button:focus-visible {
 }
 .nav-btn.active { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--text); }
 .nav-btn small { display: block; color: var(--faint); font-size: 0.72rem; }
-.side-gap { flex: 1; }
 
 main { padding: 16px 18px 40px; min-width: 0; }
 
@@ -411,7 +410,6 @@ code, .mono { font-family: "Cascadia Code", "Ubuntu Mono", ui-monospace, monospa
 @media (max-width: 960px) {
   .shell { grid-template-columns: 1fr; }
   .side { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-  .side-gap { display: none; }
   .nav-btn small { display: none; }
   .find-layout { grid-template-columns: 1fr; }
 }
