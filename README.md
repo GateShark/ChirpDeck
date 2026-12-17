@@ -21,19 +21,28 @@ Also included: in-place channel editing, travel profiles, plain-English radio se
 Python 3.10+ is required. Node.js is required the first time, to build the browser UI.
 
 ```bash
-sudo apt install python3 python3-venv python3-pip nodejs npm
+sudo apt install git python3 python3-venv python3-pip nodejs npm
 # After you plug in the cable, so ChirpDeck can open it:
 sudo usermod -aG dialout "$USER"
 # Log out and back in so the new group applies.
 
-git clone <repository-url> chirpdeck
-cd chirpdeck
+git clone https://github.com/GateShark/ChirpDeck.git
+cd ChirpDeck
 ./start-ubuntu.sh
 ```
 
 The script creates `.venv`, installs the Python dependencies, builds `frontend/dist` if it is missing, and opens `http://127.0.0.1:8765/`.
 
-Ubuntu's CHIRP package often lives in the system Python and is invisible inside a normal virtualenv. If `python3 -c "import chirp"` already works, `./start-ubuntu.sh` creates the virtualenv with `--system-site-packages`.
+Ubuntu's CHIRP package often lives in the system Python and is invisible inside a normal virtualenv. If that system Python can import `chirp` (a copy under your home directory does not count), `./start-ubuntu.sh` creates the virtualenv with `--system-site-packages`.
+
+If CHIRP is unpacked in your home directory instead of installed system-wide, set `CHIRPDECK_CHIRP_PATH` to the directory that contains the `chirp` package. A `.deb` extracted with `dpkg-deb -x` into `~/.local/opt/chirp` looks like this:
+
+```bash
+export CHIRPDECK_CHIRP_PATH="$HOME/.local/opt/chirp/usr/lib/python3/dist-packages"
+./start-ubuntu.sh
+```
+
+When that variable is unset and system Python cannot `import chirp`, `./start-ubuntu.sh` checks `~/.local/opt/chirp/usr/lib/python3/dist-packages` and `~/.local/lib/python*/site-packages` and uses the first directory that contains `chirp`.
 
 To point at a CHIRP source tree instead:
 
@@ -49,15 +58,15 @@ export CHIRPDECK_CHIRP_PATH="$HOME/chirp"
 Install Python 3.10+ from [python.org](https://www.python.org/downloads/) and check **Add python.exe to PATH**. Install Node.js for the first UI build. Install the CH340 driver if Device Manager shows an unknown USB serial device.
 
 ```bat
-git clone <repository-url> chirpdeck
-cd chirpdeck
+git clone https://github.com/GateShark/ChirpDeck.git
+cd ChirpDeck
 start-windows.bat
 ```
 
 PowerShell:
 
 ```powershell
-cd chirpdeck
+cd ChirpDeck
 powershell -ExecutionPolicy Bypass -File .\start-windows.ps1
 ```
 
