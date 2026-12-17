@@ -1,6 +1,9 @@
 # Local radio data, backups, and sessions
 data/
 
+# Spare copies written before an in-app update
+update-backups/
+
 # Python
 .venv/
 venv/

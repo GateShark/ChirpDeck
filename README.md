@@ -13,6 +13,7 @@ When [CHIRP](https://chirp.danplanet.com/) is installed in the same Python envir
 - **Test cable** diagnostics for Windows `COMx` and Linux `/dev/ttyUSB*` / `/dev/ttyACM*` ports, CH340, FTDI, Prolific, and CP210x adapters, the Linux `dialout` group, and the Baofeng plug checklist.
 - **Auto COM-port detection** that prefers a recognized programming cable on launch and from the Auto-detect button.
 - **Windows and Ubuntu** launchers that create a virtualenv, build the UI, and open the app. A second Windows launch opens the copy that is already running.
+- **In-app updates.** The top bar says whether you're up to date. When a newer ChirpDeck is ready, **Update now** installs it and keeps your saved channels.
 
 Also included: in-place channel editing, travel profiles, plain-English radio settings, a guided tutorial, RX-only locks for weather and airband, duplicate cleanup, CHIRP CSV import and export, and **Preview upload** before a write.
 
@@ -32,6 +33,8 @@ cd ChirpDeck
 ```
 
 The script creates `.venv`, installs the Python dependencies, builds `frontend/dist` if it is missing, and opens `http://127.0.0.1:8765/`. It also creates or updates `~/Desktop/ChirpDeck.desktop` with ChirpDeck's teal radio-wave icon.
+
+If Git or Node were unpacked into `~/.local/opt/chirpdeck-tools` instead of installed for the whole computer, `./start-ubuntu.sh` finds them there. The desktop shortcut can open ChirpDeck without an extra wrapper. Node is picked up from a versioned folder such as `node-v22*/bin`, and Git from `usr/bin` (with `libexec/git-core`). Set `CHIRPDECK_TOOLS` if that folder lives somewhere else.
 
 Ubuntu's CHIRP package often lives in the system Python and is invisible inside a normal virtualenv. If that system Python can import `chirp` (a copy under your home directory does not count), `./start-ubuntu.sh` creates the virtualenv with `--system-site-packages`.
 
@@ -72,6 +75,8 @@ powershell -ExecutionPolicy Bypass -File .\start-windows.ps1
 
 Both scripts create `.venv`, install dependencies, build the UI the first time, and open `http://127.0.0.1:8765/`. They also create or update `%USERPROFILE%\Desktop\ChirpDeck.lnk` with ChirpDeck's icon (`assets\chirpdeck.ico`).
 
+If portable Git or Node live in `%USERPROFILE%\.local\opt\chirpdeck-tools`, the Windows launchers add them to PATH when they are not already installed. The desktop shortcut points straight at `start-windows.bat`, so no separate wrapper is required. Set `CHIRPDECK_TOOLS` to use a different folder.
+
 If CHIRP is installed for that same Python (`py -3 -c "import chirp"` succeeds), the virtualenv is created with `--system-site-packages`. A source checkout works the same way as on Ubuntu:
 
 ```bat
@@ -94,6 +99,14 @@ install-shortcut-windows.bat
 ```
 
 The Windows shortcut points at `start-windows.bat` and sets the icon to `assets\chirpdeck.ico`. The Ubuntu shortcut is `~/Desktop/ChirpDeck.desktop`. The script marks that file executable and, when `gio` is available, trusts it with `gio set metadata::trusted true`. Its icon is `frontend/public/favicon.svg`, or `assets/chirpdeck.png` if that SVG is missing.
+
+## Updates
+
+Open ChirpDeck and look at the top bar. A green **You're up to date (v0.10.0)** means this copy matches the public version. **Update available** means a newer ChirpDeck is ready. Click that label to see what's new, then press **Update now**.
+
+The update keeps your saved channels and backups in `data/`. It also saves a spare copy under `update-backups/` before downloading. ChirpDeck then restarts itself. If you edited ChirpDeck's own program files, the button explains why it will not overwrite them. **Check again** looks immediately instead of waiting.
+
+You need the copy that `git clone` created. A folder that was copied without git cannot update itself from the button.
 
 ## Using ChirpDeck
 
@@ -139,6 +152,8 @@ Vite serves `http://127.0.0.1:5173/` and proxies `/api` to port 8765.
 | Variable | Purpose |
 | --- | --- |
 | `CHIRPDECK_PORT` | Listen port. Default `8765`. |
+| `CHIRPDECK_TOOLS` | Folder of portable Git, Node, and Python. Default `~/.local/opt/chirpdeck-tools` (Ubuntu) or `%USERPROFILE%\.local\opt\chirpdeck-tools` (Windows). |
+| `CHIRPDECK_LAUNCHER` | Start script to run again after an in-app update. The launchers set this. |
 | `CHIRPDECK_CHIRP_PATH` or `CHIRP_PATH` | Directory that contains the `chirp` package. |
 | `CHIRPDECK_DATA` | Where sessions, backups, and the RepeaterBook cache are stored. |
 | `REPEATERBOOK_API_KEY` or `CHIRPDECK_REPEATERBOOK_KEY` | Optional RepeaterBook token. |

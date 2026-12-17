@@ -152,6 +152,36 @@ input:focus, select:focus, textarea:focus, button:focus-visible {
 .probe-status { white-space: normal; line-height: 1.35; max-width: 100%; }
 .probe-status.ok { background: color-mix(in srgb, var(--ok) 16%, var(--panel)); }
 .probe-status.bad { background: color-mix(in srgb, var(--danger) 14%, var(--panel)); }
+.top-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.update-wrap { position: relative; }
+.update-badge { cursor: pointer; font: inherit; }
+.badge.update {
+  color: #1c1400;
+  background: var(--warn);
+  border-color: transparent;
+  font-weight: 700;
+}
+[data-theme="light"] .badge.update { color: #fff; }
+.update-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  width: min(360px, 86vw);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 14px;
+  text-align: left;
+}
+.update-pop h2 { margin: 0 0 8px; font-size: 1rem; }
+.update-pop p { margin: 0 0 8px; }
+.update-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
+.update-now { width: 100%; margin-top: 8px; padding: 12px; font-size: 1rem; }
+.update-log { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
+.update-log .on { color: var(--text); }
+.linkish { background: none; border: 0; padding: 0; color: var(--info); text-decoration: underline; }
 .badge.on-radio { font-weight: 650; background: color-mix(in srgb, var(--ok) 16%, var(--panel)); }
 .badge.info { color: var(--info); border-color: color-mix(in srgb, var(--info) 45%, var(--line)); }
 .dot { width: 7px; height: 7px; border-radius: 99px; background: currentColor; }

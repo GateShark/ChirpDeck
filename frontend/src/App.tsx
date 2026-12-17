@@ -1,6 +1,7 @@
 import { DeckProvider, useDeck } from "./deck";
 import { Mark } from "./icons";
 import { Modals, TransferBar } from "./modals";
+import { UpdateIndicator } from "./update";
 import { CheatView, FindView, Lineup, ProfilesView, SettingsView } from "./views";
 import type { ViewId } from "./types";
 
@@ -58,12 +59,15 @@ function Shell() {
             <p>CHIRP programming, local to this computer</p>
           </div>
         </div>
-        <div title={deck.engine.detail}>
-          <span className={deck.engine.mode === "chirp" ? "badge ok" : "badge warn"}>
-            <span className="dot" />
-            {deck.engine.label}
-            {deck.engine.chirp_version ? ` · ${deck.engine.chirp_version}` : ""}
-          </span>
+        <div className="top-meta">
+          <div title={deck.engine.detail}>
+            <span className={deck.engine.mode === "chirp" ? "badge ok" : "badge warn"}>
+              <span className="dot" />
+              {deck.engine.label}
+              {deck.engine.chirp_version ? ` · ${deck.engine.chirp_version}` : ""}
+            </span>
+          </div>
+          <UpdateIndicator fallbackVersion={deck.version} />
         </div>
         <div className="top-controls">
           <label className="field">

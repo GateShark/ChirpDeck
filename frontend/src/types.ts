@@ -288,6 +288,56 @@ export interface ServiceOption {
   label: string;
 }
 
+export interface UpdateCommit {
+  hash: string;
+  short: string;
+  message?: string;
+}
+
+export interface UpdateRelease {
+  tag: string;
+  version: string;
+  name: string;
+}
+
+export interface UpdateStatus {
+  ok: boolean;
+  state: string;
+  version: string;
+  current_commit: UpdateCommit | null;
+  latest_commit: UpdateCommit | null;
+  latest_release: UpdateRelease | null;
+  update_available: boolean;
+  commits_behind: number;
+  incoming: Array<{ hash: string; short: string; message: string }>;
+  local_changes: boolean;
+  can_update: boolean;
+  data_safe: boolean;
+  message: string;
+  cached: boolean;
+  checked_at: string;
+}
+
+export interface UpdateProgress {
+  running: boolean;
+  phase: string;
+  label: string;
+  log: string[];
+  error: string | null;
+  done: boolean;
+  restarting: boolean;
+  ok: boolean;
+}
+
+export interface ServerHealth {
+  ok: boolean;
+  version: string;
+  engine: string;
+  label: string;
+  commit: string;
+  pid: number;
+}
+
 export interface Bootstrap {
   version: string;
   engine: EngineStatus;

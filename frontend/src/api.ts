@@ -16,8 +16,11 @@ import type {
   ProfileRecord,
   RadioProfile,
   RadioProgress,
+  ServerHealth,
   SessionData,
   SettingGroup,
+  UpdateProgress,
+  UpdateStatus,
   ValidateResult,
 } from "./types";
 
@@ -281,6 +284,23 @@ export function deleteProfile(id: string): Promise<{ ok: boolean }> {
 
 export function loadProfile(id: string): Promise<{ profile: ProfileRecord; channels: Channel[] }> {
   return request(`/api/profiles/${encodeURIComponent(id)}/load`, { method: "POST" });
+}
+
+export function updateStatus(force = false): Promise<UpdateStatus> {
+  const query = force ? "?force=1" : "";
+  return request(`/api/update/status${query}`, { cache: "no-store" });
+}
+
+export function updateProgress(): Promise<UpdateProgress> {
+  return request("/api/update/progress", { cache: "no-store" });
+}
+
+export function applyUpdate(): Promise<{ ok: boolean; message: string }> {
+  return request("/api/update/apply", { method: "POST" });
+}
+
+export function serverHealth(): Promise<ServerHealth> {
+  return request("/api/health", { cache: "no-store" });
 }
 
 export function mergeProfile(id: string, radioId: string, channels: Channel[]): Promise<{ channels: Channel[]; added: number; profile: ProfileRecord }> {

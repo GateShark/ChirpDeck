@@ -112,7 +112,7 @@ function textOf(err: unknown): string {
 export function DeckProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
-  const [version, setVersion] = useState("0.9.0");
+  const [version, setVersion] = useState("0.10.0");
   const [engine, setEngine] = useState<EngineStatus | null>(null);
   const [radios, setRadios] = useState<RadioProfile[]>([]);
   const [radioId, setRadioId] = useState("baofeng-k6");

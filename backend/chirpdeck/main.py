@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
@@ -47,6 +48,7 @@ from chirpdeck.paths import (
 from chirpdeck.serial_diag import diagnose, recommend_port
 from chirpdeck.settings_catalog import schema_for
 from chirpdeck.store import delete_profile, get_profile, list_profiles, load_session, save_session, update_session, upsert_profile
+from chirpdeck import updater
 
 DIST = repo_root() / "frontend" / "dist"
 
@@ -160,7 +162,40 @@ def create_app() -> FastAPI:
     @app.get("/api/health")
     def health():
         status = engine_status()
-        return {"ok": True, "version": __version__, "engine": status.mode, "label": status.label}
+        commit = ""
+        try:
+            summary = updater.local_commit_summary()
+            if summary:
+                commit = summary["short"]
+        except Exception:
+            commit = ""
+        return {
+            "ok": True,
+            "version": __version__,
+            "engine": status.mode,
+            "label": status.label,
+            "commit": commit,
+            "pid": os.getpid(),
+        }
+
+    @app.get("/api/update/status")
+    def get_update_status(force: str = "0"):
+        bypass = str(force).strip().lower() in {"1", "true", "yes", "on"}
+        return updater.update_status(force=bypass)
+
+    @app.get("/api/update/progress")
+    def get_update_progress():
+        return updater.update_progress()
+
+    @app.post("/api/update/apply")
+    def post_update_apply():
+        result = updater.apply_update()
+        if not result.get("ok"):
+            raise HTTPException(
+                status_code=409,
+                detail={"code": result.get("code", "update_blocked"), "message": result.get("message", "ChirpDeck didn't update.")},
+            )
+        return result
 
     @app.get("/api/bootstrap")
     def get_bootstrap():
