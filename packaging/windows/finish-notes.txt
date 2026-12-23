@@ -1,0 +1,13 @@
+ChirpDeck is ready to use.
+
+Saved channels, backups, and settings live in:
+  %LOCALAPPDATA%\ChirpDeck\data
+
+Reinstalling or upgrading ChirpDeck leaves that folder alone.
+
+If Device Manager shows an unknown USB serial device after you plug in the
+programming cable, install the CH340 driver. Setup can open the download
+page for you; it never installs a driver unless you choose that option.
+
+The installer is unsigned. If Windows SmartScreen appears, choose
+More info, then Run anyway.

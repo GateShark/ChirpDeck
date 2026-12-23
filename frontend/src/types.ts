@@ -298,6 +298,8 @@ export interface UpdateRelease {
   tag: string;
   version: string;
   name: string;
+  html_url?: string;
+  installer_url?: string;
 }
 
 export interface UpdateStatus {
@@ -316,6 +318,8 @@ export interface UpdateStatus {
   message: string;
   cached: boolean;
   checked_at: string;
+  install_kind?: string;
+  download_url?: string | null;
 }
 
 export interface UpdateProgress {

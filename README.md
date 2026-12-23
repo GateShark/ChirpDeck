@@ -12,7 +12,7 @@ When [CHIRP](https://chirp.danplanet.com/) is installed in the same Python envir
 - **Backup-backed Pocket Channel Cheat Sheet** drawn from the newest radio download or upload, with a printable page and a standalone HTML download.
 - **Test cable** diagnostics for Windows `COMx` and Linux `/dev/ttyUSB*` / `/dev/ttyACM*` ports, CH340, FTDI, Prolific, and CP210x adapters, the Linux `dialout` group, and the Baofeng plug checklist.
 - **Auto COM-port detection** that prefers a recognized programming cable on launch and from the Auto-detect button.
-- **Windows and Ubuntu** launchers that create a virtualenv, build the UI, and open the app. A second Windows launch opens the copy that is already running.
+- **Windows installer** (`ChirpDeck-Setup.exe`) that bundles Python, the UI, and CHIRP `next` drivers, plus **Windows and Ubuntu** launchers that create a virtualenv, build the UI, and open the app. A second Windows launch opens the copy that is already running.
 - **In-app updates.** The top bar says whether you're up to date. When a newer ChirpDeck is ready, **Update now** installs it and keeps your saved channels.
 
 Also included: in-place channel editing, travel profiles, plain-English radio settings, a guided tutorial, RX-only locks for weather and airband, duplicate cleanup, CHIRP CSV import and export, and **Preview upload** before a write.
@@ -57,6 +57,18 @@ export CHIRPDECK_CHIRP_PATH="$HOME/chirp"
 `CHIRP_PATH` is accepted as well. The path must contain a `chirp` package directory (`chirp/drivers`, `chirp/directory.py`).
 
 ## Windows
+
+### Windows Installer (Recommended)
+
+Download **ChirpDeck-Setup.exe** from the [latest GitHub Release](https://github.com/GateShark/ChirpDeck/releases/latest) and run it. The installer is a single file. It includes Python, the ChirpDeck backend, the built browser UI, and CHIRP `next` drivers, so you do not need to install Python, Node.js, or Git.
+
+Setup installs per user under `%LOCALAPPDATA%\Programs\ChirpDeck` and does not need administrator rights. Saved channels, backups, and settings go in `%LOCALAPPDATA%\ChirpDeck\data`, so upgrading or reinstalling leaves them alone. Desktop and Start Menu shortcuts use ChirpDeck's teal radio-wave icon. Launching ChirpDeck opens `http://127.0.0.1:8765/` and reuses a copy that is already running.
+
+The installer is unsigned. If Windows SmartScreen says Windows protected your PC, choose **More info**, then **Run anyway**.
+
+If Device Manager shows an unknown USB serial device after you plug in the programming cable, install the CH340 driver. Setup can open the driver download page; it does not install a driver unless you ask.
+
+### From a git clone
 
 Install Python 3.10+ from [python.org](https://www.python.org/downloads/) and check **Add python.exe to PATH**. Install Node.js for the first UI build. Install the CH340 driver if Device Manager shows an unknown USB serial device.
 
@@ -106,7 +118,7 @@ Open ChirpDeck and look at the top bar. A green **You're up to date (v0.10.1)** 
 
 The update keeps your saved channels and backups in `data/`. It also saves a spare copy under `update-backups/` before downloading. ChirpDeck then restarts itself. If you edited ChirpDeck's own program files, the button explains why it will not overwrite them. **Check again** looks immediately instead of waiting.
 
-You need the copy that `git clone` created. A folder that was copied without git cannot update itself from the button.
+A `git clone` copy can install the update with **Update now**. A Windows installer copy checks GitHub Releases instead. When a newer version is ready, ChirpDeck offers **Download ChirpDeck Setup** so you can run the latest `ChirpDeck-Setup.exe`. Your saved channels stay in the data folder either way. A folder that was copied without git and without the installer cannot update itself from the button.
 
 ## Using ChirpDeck
 
@@ -155,7 +167,8 @@ Vite serves `http://127.0.0.1:5173/` and proxies `/api` to port 8765.
 | `CHIRPDECK_TOOLS` | Folder of portable Git, Node, and Python. Default `~/.local/opt/chirpdeck-tools` (Ubuntu) or `%USERPROFILE%\.local\opt\chirpdeck-tools` (Windows). |
 | `CHIRPDECK_LAUNCHER` | Start script to run again after an in-app update. The launchers set this. |
 | `CHIRPDECK_CHIRP_PATH` or `CHIRP_PATH` | Directory that contains the `chirp` package. |
-| `CHIRPDECK_DATA` | Where sessions, backups, and the RepeaterBook cache are stored. |
+| `CHIRPDECK_DATA` | Where sessions, backups, and the RepeaterBook cache are stored. The Windows installer sets this to `%LOCALAPPDATA%\ChirpDeck\data`. |
+| `CHIRPDECK_PACKAGED` | Set by the Windows installer launcher so updates check GitHub Releases instead of git. |
 | `REPEATERBOOK_API_KEY` or `CHIRPDECK_REPEATERBOOK_KEY` | Optional RepeaterBook token. |
 | `CHIRPDECK_DISABLE_CHIRP` | Force the offline engine even if CHIRP imports. |
 | `CHIRPDECK_DISABLE_NETWORK` | Skip RepeaterBook and geocoding. Built-in tables still load. |
