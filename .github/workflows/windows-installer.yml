@@ -52,7 +52,18 @@ jobs:
       - name: Confirm the installer exists
         shell: pwsh
         run: |
-          $version = (python packaging/windows/read_version.py).Trim()
+          # Call the setup-python interpreter by full path. Bare `python` on
+          # windows-latest can resolve to the Microsoft Store App Execution Alias
+          # even when pythonLocation is set.
+          $python = Join-Path $env:pythonLocation "python.exe"
+          if (-not $env:pythonLocation -or -not (Test-Path -LiteralPath $python)) {
+            throw "setup-python did not provide python.exe (pythonLocation=$env:pythonLocation)."
+          }
+          $versionOutput = & $python packaging/windows/read_version.py
+          if ($LASTEXITCODE -ne 0 -or -not $versionOutput) {
+            throw "Could not read the ChirpDeck version with $python."
+          }
+          $version = "$versionOutput".Trim()
           $stable = "packaging/windows/dist/ChirpDeck-Setup.exe"
           $versioned = "packaging/windows/dist/ChirpDeck-Setup-$version.exe"
           if (-not (Test-Path $stable)) { throw "Missing $stable" }
