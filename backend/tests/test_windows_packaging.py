@@ -109,9 +109,23 @@ def test_inno_setup_script_is_per_user_and_uses_the_icon():
     assert "workflow_dispatch" in workflow
     assert "ChirpDeck-Setup.exe" in workflow
     assert "contents: write" in workflow
-    assert r"$env:pythonLocation" in workflow
-    assert "python.exe" in workflow
     assert "(python packaging/windows/read_version.py)" not in workflow
     build = (repo_root() / "packaging" / "windows" / "build.ps1").read_text(encoding="utf-8")
     assert "pythonLocation" in build
     assert "& python " not in build
+
+
+def test_confirm_installer_step_does_not_need_hosted_python():
+    workflow = (repo_root() / ".github" / "workflows" / "windows-installer.yml").read_text(encoding="utf-8")
+    confirm = workflow.split("Confirm the installer exists", 1)[1].split("- name:", 1)[0]
+    assert "pythonLocation" not in confirm
+    assert "python.exe" not in confirm
+    assert "read_version.py" not in confirm
+    assert "backend/chirpdeck/__init__.py" in confirm
+    assert "__version__" in confirm
+    assert "ChirpDeck-Setup-$version.exe" in confirm
+
+    post_build = workflow.split("Build ChirpDeck-Setup.exe", 1)[1]
+    assert "pythonLocation" not in post_build
+    assert "python.exe" not in post_build
+    assert "read_version.py" not in post_build
