@@ -52,18 +52,21 @@ jobs:
       - name: Confirm the installer exists
         shell: pwsh
         run: |
-          # Call the setup-python interpreter by full path. Bare `python` on
-          # windows-latest can resolve to the Microsoft Store App Execution Alias
-          # even when pythonLocation is set.
-          $python = Join-Path $env:pythonLocation "python.exe"
-          if (-not $env:pythonLocation -or -not (Test-Path -LiteralPath $python)) {
-            throw "setup-python did not provide python.exe (pythonLocation=$env:pythonLocation)."
+          # Read the version with PowerShell. The private Python installer used
+          # during the build can replace or remove the setup-python interpreter,
+          # so this step must not depend on that hosted interpreter.
+          $initPath = "backend/chirpdeck/__init__.py"
+          if (-not (Test-Path -LiteralPath $initPath)) {
+            throw "Missing $initPath"
           }
-          $versionOutput = & $python packaging/windows/read_version.py
-          if ($LASTEXITCODE -ne 0 -or -not $versionOutput) {
-            throw "Could not read the ChirpDeck version with $python."
+          $initText = Get-Content -LiteralPath $initPath -Raw
+          if ($initText -notmatch '__version__\s*=\s*["'']([^"'']+)["'']') {
+            throw "Could not read __version__ from $initPath."
           }
-          $version = "$versionOutput".Trim()
+          $version = $Matches[1].Trim()
+          if (-not $version) {
+            throw "ChirpDeck version in $initPath is empty."
+          }
           $stable = "packaging/windows/dist/ChirpDeck-Setup.exe"
           $versioned = "packaging/windows/dist/ChirpDeck-Setup-$version.exe"
           if (-not (Test-Path $stable)) { throw "Missing $stable" }
