@@ -179,7 +179,9 @@ export function UpdateIndicator({ fallbackVersion }: { fallbackVersion: string }
                 <strong>Newest.</strong>{" "}
                 {status.latest_commit
                   ? `${status.latest_commit.short}${status.latest_commit.message ? ` — ${status.latest_commit.message}` : ""}`
-                  : "Not known yet."}
+                  : status.latest_release
+                    ? status.latest_release.tag
+                    : "Not known yet."}
               </p>
               {status.latest_release ? (
                 <p><strong>Latest release.</strong> {status.latest_release.tag}</p>
@@ -208,10 +210,15 @@ export function UpdateIndicator({ fallbackVersion }: { fallbackVersion: string }
           <div className="update-actions">
             <button className="linkish" type="button" onClick={() => void refresh(true)}>Check again</button>
           </div>
-          {status?.update_available ? (
-            <button className="btn primary update-now" type="button" disabled={!status.can_update || busy} onClick={() => void apply()}>
+          {status?.update_available && status.can_update ? (
+            <button className="btn primary update-now" type="button" disabled={busy} onClick={() => void apply()}>
               {busy ? "Updating…" : "Update now"}
             </button>
+          ) : null}
+          {status?.update_available && !status.can_update && status.download_url ? (
+            <a className="btn primary update-now" href={status.download_url} target="_blank" rel="noreferrer">
+              Download ChirpDeck Setup
+            </a>
           ) : null}
         </div>
       ) : null}

@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from chirpdeck import __version__
+from chirpdeck.install import install_kind, is_packaged_install
 from chirpdeck.paths import data_dir, repo_root
 from chirpdeck.tools_path import enrich_env, find_tool
 
@@ -148,6 +149,8 @@ def _blank() -> dict:
         "message": "",
         "cached": False,
         "checked_at": _now(),
+        "install_kind": install_kind(),
+        "download_url": None,
     }
 
 
@@ -264,15 +267,81 @@ def http_get(url: str, timeout: float = 12) -> tuple[int, object]:
         return 0, None
 
 
-def _release() -> dict | None:
-    code, data = http_get(f"{API}/releases/latest")
-    if code != 200 or not isinstance(data, dict):
-        return None
+def parse_version(text: str) -> tuple[int, ...]:
+    """Turn v0.10.1 or 0.10.1 into a comparable tuple of integers."""
+
+    raw = (text or "").strip()
+    if raw[:1].lower() == "v" and len(raw) > 1 and raw[1].isdigit():
+        raw = raw[1:]
+    parts: list[int] = []
+    for piece in raw.split("."):
+        digits = ""
+        for char in piece:
+            if char.isdigit():
+                digits += char
+            else:
+                break
+        if not digits:
+            break
+        parts.append(int(digits))
+    return tuple(parts) if parts else (0,)
+
+
+def version_is_newer(latest: str, current: str) -> bool:
+    left = parse_version(latest)
+    right = parse_version(current)
+    width = max(len(left), len(right))
+    left = left + (0,) * (width - len(left))
+    right = right + (0,) * (width - len(right))
+    return left > right
+
+
+def pick_installer_url(release: dict | None) -> str:
+    """Prefer ChirpDeck-Setup.exe on the latest GitHub Release."""
+
+    fallback = f"https://github.com/{REPO}/releases/latest"
+    if not isinstance(release, dict):
+        return fallback
+    html = str(release.get("html_url") or "").strip() or fallback
+    assets = release.get("assets") if isinstance(release.get("assets"), list) else []
+    versioned: list[str] = []
+    for asset in assets:
+        if not isinstance(asset, dict):
+            continue
+        name = str(asset.get("name") or "").strip()
+        url = str(asset.get("browser_download_url") or "").strip()
+        if not name or not url:
+            continue
+        lower = name.lower()
+        if lower == "chirpdeck-setup.exe":
+            return url
+        if lower.startswith("chirpdeck-setup") and lower.endswith(".exe"):
+            versioned.append(url)
+    if versioned:
+        return versioned[0]
+    return html
+
+
+def _release_from_payload(data: dict) -> dict | None:
     tag = str(data.get("tag_name") or "").strip()
     if not tag:
         return None
     version = tag[1:] if tag[:1].lower() == "v" and len(tag) > 1 and tag[1].isdigit() else tag
-    return {"tag": tag, "version": version, "name": str(data.get("name") or tag)}
+    installer = pick_installer_url(data)
+    return {
+        "tag": tag,
+        "version": version,
+        "name": str(data.get("name") or tag),
+        "html_url": str(data.get("html_url") or f"https://github.com/{REPO}/releases/latest"),
+        "installer_url": installer,
+    }
+
+
+def _release() -> dict | None:
+    code, data = http_get(f"{API}/releases/latest")
+    if code != 200 or not isinstance(data, dict):
+        return None
+    return _release_from_payload(data)
 
 
 def _public_commit() -> dict | None:
@@ -448,7 +517,54 @@ def _apply_github_compare(body: dict, payload: dict) -> None:
     body["state"] = "offline"
 
 
+def collect_packaged_status() -> dict:
+    """Check GitHub Releases for a newer installer. Never shells out to git."""
+
+    body = _blank()
+    body["install_kind"] = "windows-installer"
+    body["data_safe"] = True
+    release = _release()
+    body["latest_release"] = release
+    if release is None:
+        body["state"] = "offline"
+        body["can_update"] = False
+        body["update_available"] = False
+        body["message"] = (
+            f"Couldn't reach GitHub just now. You're running v{__version__}. Check again when you're online."
+        )
+        return body
+
+    latest = str(release.get("version") or "")
+    download = str(release.get("installer_url") or pick_installer_url(None))
+    body["download_url"] = download
+    if version_is_newer(latest, __version__):
+        body["state"] = "update_available"
+        body["update_available"] = True
+        body["can_update"] = False
+        body["commits_behind"] = 0
+        body["message"] = (
+            f"An update is available (v{latest}). "
+            "Download ChirpDeck-Setup.exe from GitHub Releases to install it. "
+            "Your saved channels and backups stay in your ChirpDeck data folder."
+        )
+        return body
+
+    body["state"] = "up_to_date"
+    body["update_available"] = False
+    body["can_update"] = False
+    if version_is_newer(__version__, latest):
+        body["state"] = "ahead"
+        body["message"] = (
+            f"You're up to date (v{__version__}). This copy includes changes that aren't in the public version yet."
+        )
+        return body
+    body["message"] = f"You're up to date (v{__version__})."
+    return body
+
+
 def collect_status() -> dict:
+    if is_packaged_install():
+        return collect_packaged_status()
     body = _blank()
     if find_tool("git") is None:
         body["state"] = "no_git"
@@ -538,6 +654,15 @@ def guard_apply() -> dict:
     with _progress_lock:
         if _progress.get("running"):
             return _fail("busy", "An update is already running. Give it a moment.")
+    if is_packaged_install():
+        release = _release() or {}
+        url = str(release.get("installer_url") or pick_installer_url(None))
+        return _fail(
+            "installer_update",
+            "This copy was installed with ChirpDeck-Setup.exe. "
+            f"Download the latest installer from {url} and run it. "
+            "Your saved channels and backups stay in your ChirpDeck data folder.",
+        )
     if find_tool("git") is None:
         return _fail("no_git", "Git isn't available, so ChirpDeck can't update itself.")
     if not _work_tree():

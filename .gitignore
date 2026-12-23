@@ -20,6 +20,11 @@ htmlcov/
 node_modules/
 frontend/dist/
 
+# Windows installer build output
+packaging/windows/staging/
+packaging/windows/dist/
+packaging/windows/cache/
+
 # Radio images and logs
 *.img
 *.log
