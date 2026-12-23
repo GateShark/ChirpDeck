@@ -109,3 +109,9 @@ def test_inno_setup_script_is_per_user_and_uses_the_icon():
     assert "workflow_dispatch" in workflow
     assert "ChirpDeck-Setup.exe" in workflow
     assert "contents: write" in workflow
+    assert r"$env:pythonLocation" in workflow
+    assert "python.exe" in workflow
+    assert "(python packaging/windows/read_version.py)" not in workflow
+    build = (repo_root() / "packaging" / "windows" / "build.ps1").read_text(encoding="utf-8")
+    assert "pythonLocation" in build
+    assert "& python " not in build

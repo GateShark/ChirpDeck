@@ -44,6 +44,23 @@ function Invoke-Checked {
   }
 }
 
+function Find-BuildPython {
+  # Prefer the interpreter that actions/setup-python installed. Bare `python`
+  # on Windows can hit the Microsoft Store alias depending on PATH order.
+  if ($env:pythonLocation) {
+    $hosted = Join-Path $env:pythonLocation "python.exe"
+    if (Test-Path -LiteralPath $hosted) { return $hosted }
+  }
+  $commands = @(Get-Command python.exe -All -ErrorAction SilentlyContinue)
+  foreach ($command in $commands) {
+    $source = $command.Source
+    if ($source -and ($source -notmatch '[\\/]WindowsApps[\\/]') -and (Test-Path -LiteralPath $source)) {
+      return $source
+    }
+  }
+  throw "A real python.exe was not found. Install Python 3.12+ or set pythonLocation."
+}
+
 Set-Location $Root
 New-Item -ItemType Directory -Force -Path $Cache, $Dist | Out-Null
 if (Test-Path -LiteralPath $Staging) {
@@ -51,7 +68,8 @@ if (Test-Path -LiteralPath $Staging) {
 }
 New-Item -ItemType Directory -Force -Path $Staging | Out-Null
 
-$Version = (& python (Join-Path $Packaging "read_version.py")).Trim()
+$BuildPython = Find-BuildPython
+$Version = (& $BuildPython (Join-Path $Packaging "read_version.py")).Trim()
 if (-not $Version) { throw "Could not read the ChirpDeck version." }
 Write-Host "ChirpDeck $Version"
 
